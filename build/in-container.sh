@@ -44,11 +44,15 @@ if [ $rc -ne 0 ] || [ ! -f out/arch/arm64/boot/Image.gz ]; then
   echo "BUILD FAILED (rc=$rc)"; grep -nE 'error:|undefined (symbol|reference)|Error [0-9]' /out/build.log | head -40; exit 1
 fi
 
-strings out/vmlinux | grep -m1 'Linux version' | tee -a /out/build-info.txt
+# Save the kernel first, so a failing check below cannot lose it.
+cp out/arch/arm64/boot/Image.gz /out/Image.gz
+cp out/System.map /out/System.map
+
+# grep -m1 closes the pipe early; without '|| true' strings dies of SIGPIPE and pipefail aborts.
+{ strings out/vmlinux || true; } | grep -m1 'Linux version' | tee -a /out/build-info.txt
 echo "KSU_SYMBOLS=$(grep -ci 'ksu_' out/System.map) SUSFS_SYMBOLS=$(grep -ci 'susfs_' out/System.map)" | tee -a /out/build-info.txt
 grep -E ' (ksu_handle_setresuid|ksu_handle_execveat|ksu_handle_sys_reboot|susfs_init|susfs_get_enabled_features)$' \
   out/System.map | tee -a /out/build-info.txt
 
-cp out/arch/arm64/boot/Image.gz /out/Image.gz
 sha256sum /out/Image.gz | tee -a /out/build-info.txt
 echo DONE
