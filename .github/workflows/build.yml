@@ -1,0 +1,23 @@
+name: Build kernel
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /; free -h
+      - name: Build
+        run: bash build/build.sh "$PWD/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernel
+          path: out/
+          if-no-files-found: error
